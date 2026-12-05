@@ -370,7 +370,7 @@ private class Events extends haxe.ui.events.Events {
             builder._content.removeComponent(view);
         }
 
-        _tabview.dispatch(new UIEvent(UIEvent.CLOSE, event.data));
+        _tabview.dispatch(new UIEvent(UIEvent.CLOSE, false, event.data)); // event.data alone is taken for `bubble`
     }
 
     private function onTabChanged(event:UIEvent) {
