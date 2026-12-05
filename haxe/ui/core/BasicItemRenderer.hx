@@ -47,17 +47,31 @@ class BasicItemRenderer extends ItemRenderer {
         }
 
         if (value != null) {
-            if (value.color != null) {
-                _label.customStyle.color = Color.fromString(value.color);
+            #if cs
+            // The data is not always Haxe's own object: a list of strings, or a Class reached
+            // through nested data (updateValues walks into it). Reading a field such an object
+            // lacks through Dynamic throws on C#, where every other target answers null.
+            var color:Dynamic = Reflect.field(value, "color");
+            var bold:Dynamic = Reflect.field(value, "bold");
+            var italic:Dynamic = Reflect.field(value, "italic");
+            var underline:Dynamic = Reflect.field(value, "underline");
+            #else
+            var color:Dynamic = value.color;
+            var bold:Dynamic = value.bold;
+            var italic:Dynamic = value.italic;
+            var underline:Dynamic = value.underline;
+            #end
+            if (color != null) {
+                _label.customStyle.color = Color.fromString(color);
             }
-            if (value.bold != null) {
-                _label.customStyle.fontBold = (Std.string(value.bold) == "true");
+            if (bold != null) {
+                _label.customStyle.fontBold = (Std.string(bold) == "true");
             }
-            if (value.italic != null) {
-                _label.customStyle.fontItalic = (Std.string(value.italic) == "true");
+            if (italic != null) {
+                _label.customStyle.fontItalic = (Std.string(italic) == "true");
             }
-            if (value.underline != null) {
-                _label.customStyle.fontUnderline = (Std.string(value.underline) == "true");
+            if (underline != null) {
+                _label.customStyle.fontUnderline = (Std.string(underline) == "true");
             }
         }
     }
