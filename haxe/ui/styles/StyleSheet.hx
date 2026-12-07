@@ -158,7 +158,7 @@ class StyleSheet {
     private function mergeRulesFor(c:Component, style:Style) {
         for (r in rulesThatCouldMatch(c)) {
             if (r.match(c)) {
-                style.mergeDirectives(r.directives);
+                style.mergeDirectives(r.directives, r.directiveKeys());
             }
         }
         for (mq in _mediaQueries) {

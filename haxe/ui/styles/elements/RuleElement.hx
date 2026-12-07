@@ -7,6 +7,41 @@ import haxe.ui.styles.Value;
 class RuleElement {
     public var selector:Selector;
     public var directives:Map<String, Directive> = new Map<String, Directive>();
+    #if cs
+    // What a rule comes to depends on the order its directives are read in (`border-size` before
+    // `border-bottom-size`, `border-bottom-size` before `border-bottom-width`), which is the order
+    // they were written in on targets whose maps keep it. A .NET map gives its keys in an order
+    // that changes from run to run, as string hashes are salted, so here the order is kept.
+    private var _directiveOrder:Array<String> = [];
+    #end
+
+    /** The names of the directives, in the order they are to be applied. **/
+    public function directiveKeys():Iterator<String> {
+        #if cs
+        return _directiveOrder.iterator();
+        #else
+        return directives.keys();
+        #end
+    }
+
+    private function setDirective(name:String, directive:Directive) {
+        #if cs
+        if (!directives.exists(name)) {
+            _directiveOrder.push(name);
+        }
+        #end
+        directives.set(name, directive);
+    }
+
+    private function removeDirective(name:String) {
+        #if cs
+        if (directives.exists(name)) {
+            _directiveOrder.remove(name);
+        }
+        #end
+        directives.remove(name);
+    }
+
     public var directiveCount:Int = 0;
 
     public function new(selector:String, directives:Array<Directive>) {
@@ -176,40 +211,40 @@ class RuleElement {
                 for (v in v1) {
                     var s = ValueTools.string(v).toLowerCase();
                     if (s == "bold") {
-                        directives.set("font-bold", new Directive("font-bold", Value.VBool(true)));
+                        setDirective("font-bold", new Directive("font-bold", Value.VBool(true)));
                     } else if (s == "italic") {
-                        directives.set("font-italic", new Directive("font-italic", Value.VBool(true)));
+                        setDirective("font-italic", new Directive("font-italic", Value.VBool(true)));
                     } else if (s == "underline") {
-                        directives.set("font-underline", new Directive("font-underline", Value.VBool(true)));
+                        setDirective("font-underline", new Directive("font-underline", Value.VBool(true)));
                     }
                 }
             case _:
-                directives.set(d.directive, d);
+                setDirective(d.directive, d);
         }
     }
 
     private function processComposite(d:Directive, parts:Array<String>, duplicate:Bool = false) {
         for (p in parts) {
-            directives.remove(p);
+            removeDirective(p);
         }
 
         switch (d.value) {
             case Value.VConstant(_):
             case Value.VColor(_):
                 if (duplicate == false) {
-                    directives.set(parts[0], new Directive(parts[0], d.value));
+                    setDirective(parts[0], new Directive(parts[0], d.value));
                 } else {
                     for (p in parts) {
-                        directives.set(p, new Directive(p, d.value));
+                        setDirective(p, new Directive(p, d.value));
                     }
                 }
             case Value.VDimension(v):
                 for (p in parts) {
-                    directives.set(p, new Directive(p, Value.VDimension(v)));
+                    setDirective(p, new Directive(p, Value.VDimension(v)));
                 }
             case Value.VNumber(_):
                 for (p in parts) {
-                    directives.set(p, new Directive(p, d.value));
+                    setDirective(p, new Directive(p, d.value));
                 }
             case Value.VComposite(vl):
                 var n = 0;
@@ -217,7 +252,7 @@ class RuleElement {
                     if (vl[n] != null) {
                         var nd = new Directive(p, vl[n]);
                         processDirective(nd);
-                        directives.set(p, nd);
+                        setDirective(p, nd);
                     }
                     n++;
                 }
@@ -225,11 +260,11 @@ class RuleElement {
                 for (p in parts) {
                     var nd = new Directive(p, d.value);
                     processDirective(nd);
-                    directives.set(p, nd);
+                    setDirective(p, nd);
                 }
             case Value.VCall(f, vl):
                 for (p in parts) {
-                    directives.set(p, new Directive(p, d.value));
+                    setDirective(p, new Directive(p, d.value));
                 }
             case _:
                 trace("unknown value type", d.value);

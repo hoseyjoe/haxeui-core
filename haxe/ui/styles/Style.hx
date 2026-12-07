@@ -208,14 +208,17 @@ class Style {
 
     @:optional public var customDirectives:Map<String, Directive> = null;
 
-    public function mergeDirectives(map:Map<String, Directive>) {
-        for (key in map.keys()) {
+    public function mergeDirectives(map:Map<String, Directive>, keys:Iterator<String> = null) {
+        if (keys == null) {
+            keys = map.keys();
+        }
+        for (key in keys) {
             var v = map.get(key);
             if ((v is DirectiveExtension)) {
                 var ruleElements = Toolkit.styleSheet.findMatchingRules(v.directive, true);
                 if (ruleElements != null) {
                     for (ruleElement in ruleElements) {
-                        mergeDirectives(ruleElement.directives);
+                        mergeDirectives(ruleElement.directives, ruleElement.directiveKeys());
                     }
                 }
             }

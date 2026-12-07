@@ -1763,7 +1763,7 @@ class Component extends ComponentImpl
         }
         cssString = "_ { " + cssString + "}";
         var s = new Parser().parse(cssString);
-        customStyle.mergeDirectives(s.rules[0].directives);
+        customStyle.mergeDirectives(s.rules[0].directives, s.rules[0].directiveKeys());
 
         _styleString = value;
         invalidateComponentStyle();
