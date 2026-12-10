@@ -78,6 +78,7 @@ class Actuator<T> {
     public function stop() {
         _stopped = true;
         target = null;
+        _unregisterFrameCallback(); // a stopped tween never reaches _finish
     }
 
     /**
@@ -100,10 +101,12 @@ class Actuator<T> {
 
             if (delay > 0) {
                 haxe.ui.util.Timer.delay(function() {
-                    registerFrameCallback(_nextFrame);
+                    if (_stopped == false) { // stopped while it waited: it would never finish
+                        _registerFrameCallback();
+                    }
                 }, Std.int(delay * 1000));
             } else {
-                registerFrameCallback(_nextFrame);
+                _registerFrameCallback();
             }
         }
     }
@@ -347,10 +350,36 @@ class Actuator<T> {
     private function _finish() {
         _stopped = true;
         target = null;
-        unregisterFrameCallback(_nextFrame);
+        _unregisterFrameCallback();
         if (_onComplete != null) {
             _onComplete();
         }
+    }
+
+    // `_nextFrame` is read once and kept: on some targets (C#) each read of a method makes a new
+    // closure that `==` never equates with another, so a second read could not be found to remove
+    private var _frameCallback:Float->Void = null;
+    private function _registerFrameCallback() {
+        if (_frameCallback == null) {
+            _frameCallback = _nextFrame;
+        }
+        registerFrameCallback(_frameCallback);
+    }
+
+    private function _unregisterFrameCallback() {
+        var fn = _frameCallback;
+        if (fn == null) {
+            return;
+        }
+        new CallLater(function () {
+            if (_stopped == false) { // run again since, so it still ticks
+                return;
+            }
+            frameCallbacks.remove(fn);
+            if (frameCallbacks.length == 0) {
+                dispatchingFrameCallbacks = false;
+            }
+        });
     }
 
     // we want to unify animation "ticks" by having a single set of callbacks that are all called at the same time
@@ -358,20 +387,13 @@ class Actuator<T> {
     private static var frameCallbacks:Array<Float->Void> = [];
     private static var dispatchingFrameCallbacks:Bool = false;
     private static function registerFrameCallback(fn:Float->Void) {
-        frameCallbacks.push(fn);
+        if (frameCallbacks.indexOf(fn) == -1) {
+            frameCallbacks.push(fn);
+        }
         if (dispatchingFrameCallbacks == false) {
             dispatchingFrameCallbacks = true;
             processCallbacks();
         }
-    }
-    
-    private static function unregisterFrameCallback(fn:Float->Void) {
-        new CallLater(function () {
-            frameCallbacks.remove(fn);
-            if (frameCallbacks.length == 0) {
-                dispatchingFrameCallbacks = false;
-            }
-        });
     }
 
 
