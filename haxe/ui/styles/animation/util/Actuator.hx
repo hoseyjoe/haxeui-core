@@ -62,6 +62,7 @@ class Actuator<T> {
         this.target = target;
         this.properties = properties;
         this.duration = duration;
+        _easeFunc = Ease.get(EasingFunction.EASE); // as an animation with no timing function has
 
         if (options != null) {
             _easeFunc = Ease.get((options.easingFunction != null) ? options.easingFunction : EasingFunction.EASE);
@@ -425,6 +426,8 @@ private class Ease {
                 easeIn;
             case EasingFunction.EASE_OUT:
                 easeOut;
+            case _: // any other string (EasingFunction is from String): no easing would throw every frame
+                easeInOut;
         }
     }
 
