@@ -515,6 +515,7 @@ class Component extends ComponentImpl
                 child.disposeComponent();
             } else {
                 child.dispatch(new UIEvent(UIEvent.HIDDEN));
+                ToolTipManager.instance.componentGone(child);
                 // sometimes (on some backends, like browser), mouse out doesnt fire when removing from screen
                 child.removeClass(":hover", false, true);
             }
@@ -654,6 +655,7 @@ class Component extends ComponentImpl
             child.removeAllComponents(true);
         } else {
             child.dispatch(new UIEvent(UIEvent.HIDDEN));
+            ToolTipManager.instance.componentGone(child);
             // sometimes (on some backends, like browser), mouse out doesnt fire when removing from screen
             child.removeClass(":hover", false, true);
         }
@@ -1269,6 +1271,7 @@ class Component extends ComponentImpl
                 parentComponent.invalidateComponentLayout();
             }
             positionInLayoutChanged(wasInLayout);
+            ToolTipManager.instance.componentGone(this);
 
             dispatchRecursively(new UIEvent(UIEvent.HIDDEN));
         }
@@ -1290,6 +1293,7 @@ class Component extends ComponentImpl
                 parentComponent.invalidateComponentLayout();
             }
             positionInLayoutChanged(wasInLayout);
+            ToolTipManager.instance.componentGone(this);
 
             if (dispatchChildren == true) {
                 dispatchRecursively(new UIEvent(UIEvent.HIDDEN));
@@ -2279,10 +2283,15 @@ class Component extends ComponentImpl
             if (_style != null && _style.fullBorderSize != s.fullBorderSize) {
                 bordersChanged = true;
             }
+            // Padding and spacing size and place the children as borders do: a class that changes
+            // them after the first layout (a selected look, say) is laid out again, not just restyled.
+            var spaceChanged = _style != null && (_style.paddingLeft != s.paddingLeft || _style.paddingRight != s.paddingRight
+                || _style.paddingTop != s.paddingTop || _style.paddingBottom != s.paddingBottom
+                || _style.horizontalSpacing != s.horizontalSpacing || _style.verticalSpacing != s.verticalSpacing);
 
             _style = s;
             applyStyle(s);
-            if (bordersChanged == true) {
+            if (bordersChanged == true || spaceChanged == true) {
                 invalidateComponentLayout();
             }
             if (marginsChanged == true) {

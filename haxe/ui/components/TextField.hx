@@ -483,6 +483,9 @@ private class Events extends haxe.ui.events.Events {
             _textfield.getTextInput().blur();
         }
         TextFieldHelper.validateText(_textfield, _textfield.text);
+        // Shown now, not at the next validation: a field taking focus drops its placeholder, and a
+        // key that arrived before then (html5 validates on an animation frame) was typed after it.
+        _textfield.getTextInput().validateComponent();
     }
 
     private function onKeyUp(event:KeyboardEvent) { 

@@ -558,7 +558,13 @@ class Macros {
                     constructorArgExprs = [];
                     for (arg in constuctor.fn.args) {
                         var varName = "_constructorParam_" + arg.name;
-                        builder.addVar(varName, arg.type, null, null, [{name: ":noCompletion", pos: Context.currentPos()}]);
+                        // An untyped argument (`compact = false`) gives its default as the field's
+                        // value, and so its type; with neither, a field of neither did not compile.
+                        var argType = arg.type;
+                        if (argType == null && arg.value == null) {
+                            argType = macro: Dynamic;
+                        }
+                        builder.addVar(varName, argType, arg.type == null ? arg.value : null, null, [{name: ":noCompletion", pos: Context.currentPos()}]);
                         constructorArgExprs.push(macro this.$varName);
                     }
                 }
